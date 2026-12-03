@@ -20,6 +20,7 @@
   - ブラウザでの動作確認済み
 - コード解析・ボイシング計算などの純粋なロジックを`logic.js`に分離し、`tests/logic.test.js`でユニットテストを用意（`node --test tests/` または `npm test`、追加の依存関係なし）
   - 分離の過程で、コード進行が空文字列のときに`parseProgression`が`{chords,bad}`ではなく`[]`を返し、呼び出し側でクラッシュしうる潜在バグを修正
+  - `.github/workflows/test.yml`で、mainへのpush・PR作成時に`npm test`をCIで自動実行（デプロイ用ワークフローとは別）
 - GitHubリポジトリ（public）: https://github.com/zmyshmr/jazz-guitar
 - GitHub Actions経由でGitHub Pagesに公開済み: https://zmyshmr.github.io/jazz-guitar/
   - iPad等、同一Wi-Fiでなくてもブラウザから直接アクセス可能

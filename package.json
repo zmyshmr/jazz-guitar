@@ -1,0 +1,8 @@
+{
+  "name": "jazz-guitar",
+  "private": true,
+  "description": "コードトーン練習ツール（個人プロジェクト）",
+  "scripts": {
+    "test": "node --test tests/"
+  }
+}

@@ -1,6 +1,6 @@
 # Jazz Guitar 進捗
 
-最終更新：2026-11-25
+最終更新：2026-12-03
 
 ## 現状
 - コードトーン練習ツール（v1）を作成（`index.html` / `app.js`）
@@ -18,6 +18,8 @@
   - コード進行・BPM・拍数・ルートの弦・メロディの順番のセットに名前を付けて保存・読込・削除できる（ブラウザのlocalStorageに保存、端末・ブラウザごと）
   - favicon / ホーム画面用アイコンを設定（iPadでブックマーク・ホーム画面追加可）
   - ブラウザでの動作確認済み
+- コード解析・ボイシング計算などの純粋なロジックを`logic.js`に分離し、`tests/logic.test.js`でユニットテストを用意（`node --test tests/` または `npm test`、追加の依存関係なし）
+  - 分離の過程で、コード進行が空文字列のときに`parseProgression`が`{chords,bad}`ではなく`[]`を返し、呼び出し側でクラッシュしうる潜在バグを修正
 - GitHubリポジトリ（public）: https://github.com/zmyshmr/jazz-guitar
 - GitHub Actions経由でGitHub Pagesに公開済み: https://zmyshmr.github.io/jazz-guitar/
   - iPad等、同一Wi-Fiでなくてもブラウザから直接アクセス可能

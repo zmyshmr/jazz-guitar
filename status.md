@@ -1,6 +1,6 @@
 # Jazz Guitar 進捗
 
-最終更新：2026-12-03
+最終更新：2026-12-03（PR運用への移行）
 
 ## 現状
 - コードトーン練習ツール（v1）を作成（`index.html` / `app.js`）
@@ -21,6 +21,8 @@
 - コード解析・ボイシング計算などの純粋なロジックを`logic.js`に分離し、`tests/logic.test.js`でユニットテストを用意（`node --test tests/` または `npm test`、追加の依存関係なし）
   - 分離の過程で、コード進行が空文字列のときに`parseProgression`が`{chords,bad}`ではなく`[]`を返し、呼び出し側でクラッシュしうる潜在バグを修正
   - `.github/workflows/test.yml`で、mainへのpush・PR作成時に`npm test`をCIで自動実行（デプロイ用ワークフローとは別）
+  - `main`ブランチはPR必須（直接push禁止、管理者にも強制適用）に設定。マージには`test`チェックの成功が必要（承認レビューは0件でよい）
+    - 開発フロー: 作業ブランチを切る → push → `gh pr create` → `test`チェック成功を確認 → マージ
 - GitHubリポジトリ（public）: https://github.com/zmyshmr/jazz-guitar
 - GitHub Actions経由でGitHub Pagesに公開済み: https://zmyshmr.github.io/jazz-guitar/
   - iPad等、同一Wi-Fiでなくてもブラウザから直接アクセス可能

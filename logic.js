@@ -244,6 +244,104 @@ function renderDiagram(svgEl, voicingResult) {
   svgEl.innerHTML = parts.join("\n");
 }
 
+// ---------- 度数当てドリル用ユーティリティ ----------
+
+// ピッチクラス(0-11) → 音名表示（#表記で統一）
+const PC_TO_NOTE_NAME = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"];
+
+// ルートからの半音数(0-11) → 度数ラベル。既存のコード品質表記(♭3,♯5,♭7等)と表記を揃える
+const DEGREE_LABELS = ["1", "♭2", "2", "♭3", "3", "4", "♭5", "5", "♯5", "6", "♭7", "7"];
+
+// 指板上の位置(弦番号0-5, フレット番号)が鳴らすピッチクラスを返す
+function pitchClassAtPosition(stringIndex, fret) {
+  return (STRINGS[stringIndex].openPc + fret) % 12;
+}
+
+// ルートのピッチクラスから見た、別のピッチクラスの度数ラベルを返す
+function degreeForPitchClass(rootPc, pc) {
+  return DEGREE_LABELS[((pc - rootPc) % 12 + 12) % 12];
+}
+
+// 指板上の位置が、指定したルートから見て何度かを返す
+function degreeAtPosition(rootPc, stringIndex, fret) {
+  return degreeForPitchClass(rootPc, pitchClassAtPosition(stringIndex, fret));
+}
+
+// 出題対象の弦の中からランダムに1箇所を選ぶ（stringIndices: 出題対象の弦番号の配列）
+function pickRandomPosition(stringIndices, numFrets) {
+  const stringIndex = stringIndices[Math.floor(Math.random() * stringIndices.length)];
+  const fret = Math.floor(Math.random() * (numFrets + 1));
+  return { stringIndex, fret };
+}
+
+// 出題する度数をランダムに1つ選ぶ
+function pickRandomDegree() {
+  return DEGREE_LABELS[Math.floor(Math.random() * DEGREE_LABELS.length)];
+}
+
+// 指板全体を横向き（1弦が上、6弦が下。タブ譜と同じ並び）で描画するためのレイアウト計算
+const FRET_COUNT = 12;
+const FRET_MARKERS = [3, 5, 7, 9, 12];
+function fretboardLayout(numFrets) {
+  const marginX = 34, marginY = 20;
+  const fretGap = 42, stringGap = 30;
+  return {
+    marginX, marginY, fretGap, stringGap,
+    width: marginX * 2 + fretGap * numFrets,
+    height: marginY * 2 + stringGap * (STRINGS.length - 1) + 20,
+  };
+}
+
+// 弦番号・フレット番号 → SVG座標（1弦が上、6弦が下になるよう行を反転）
+function fretboardPointFor(stringIndex, fret, layout) {
+  const row = (STRINGS.length - 1) - stringIndex;
+  return { x: layout.marginX + fret * layout.fretGap, y: layout.marginY + row * layout.stringGap };
+}
+
+// クリック/タップされたSVG座標から、最も近い「弦番号・フレット番号」の格子点を求める
+function nearestFretboardPosition(x, y, layout, numFrets) {
+  let fret = Math.round((x - layout.marginX) / layout.fretGap);
+  fret = Math.max(0, Math.min(numFrets, fret));
+  let row = Math.round((y - layout.marginY) / layout.stringGap);
+  row = Math.max(0, Math.min(STRINGS.length - 1, row));
+  return { stringIndex: (STRINGS.length - 1) - row, fret };
+}
+
+function renderFretboard(svgEl, { numFrets = FRET_COUNT, activeStringIndices, highlight } = {}) {
+  const layout = fretboardLayout(numFrets);
+  const active = new Set(activeStringIndices || STRINGS.map((_, i) => i));
+  let parts = [];
+
+  // 弦（横線）。出題対象外の弦は薄く表示
+  for (let s = 0; s < STRINGS.length; s++) {
+    const { y } = fretboardPointFor(s, 0, layout);
+    const isActive = active.has(s);
+    parts.push(`<line x1="${layout.marginX}" y1="${y}" x2="${layout.marginX + numFrets * layout.fretGap}" y2="${y}" stroke="${isActive ? "#222" : "#ddd"}" stroke-width="1.5"/>`);
+  }
+  // フレット（縦線）。0フレット（ナット）は太く
+  for (let f = 0; f <= numFrets; f++) {
+    const x = layout.marginX + f * layout.fretGap;
+    parts.push(`<line x1="${x}" y1="${layout.marginY}" x2="${x}" y2="${layout.marginY + layout.stringGap * (STRINGS.length - 1)}" stroke="#222" stroke-width="${f === 0 ? 4 : 1}"/>`);
+  }
+  // フレット番号（インレイの目印）
+  for (const f of FRET_MARKERS) {
+    if (f > numFrets) continue;
+    const x = layout.marginX + f * layout.fretGap;
+    parts.push(`<text x="${x}" y="${layout.height - 2}" font-size="11" text-anchor="middle" fill="#666">${f}</text>`);
+  }
+  // ハイライト（出題中の音、または回答結果）
+  if (highlight) {
+    const { x, y } = fretboardPointFor(highlight.stringIndex, highlight.fret, layout);
+    parts.push(`<circle cx="${x}" cy="${y}" r="13" fill="${highlight.color || "#ff5a5f"}"/>`);
+    if (highlight.label) {
+      parts.push(`<text x="${x}" y="${y + 4}" font-size="11" text-anchor="middle" fill="#fff" font-weight="700">${highlight.label}</text>`);
+    }
+  }
+
+  svgEl.setAttribute("viewBox", `0 0 ${layout.width} ${layout.height}`);
+  svgEl.innerHTML = parts.join("\n");
+}
+
 // ---------- 文字列エスケープ（プリセット名表示用） ----------
 
 function escapeHtml(s) {
@@ -257,5 +355,8 @@ if (typeof module !== "undefined" && module.exports) {
     parseChord, parseProgression,
     STRINGS, WINDOW_SIZE, computeVoicing, colorForLabel, renderDiagram,
     escapeHtml,
+    PC_TO_NOTE_NAME, DEGREE_LABELS, pitchClassAtPosition, degreeForPitchClass, degreeAtPosition,
+    pickRandomPosition, pickRandomDegree,
+    FRET_COUNT, FRET_MARKERS, fretboardLayout, fretboardPointFor, nearestFretboardPosition, renderFretboard,
   };
 }

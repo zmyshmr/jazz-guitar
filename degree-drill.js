@@ -1,0 +1,227 @@
+"use strict";
+
+// 度数当てドリルのDOM/イベント部分。純粋ロジックはlogic.jsにある。
+
+const STRING_LABELS = ["6弦(低E)", "5弦", "4弦", "3弦", "2弦", "1弦(高e)"];
+
+const rootPicker = document.getElementById("rootPicker");
+const modePicker = document.getElementById("modePicker");
+const stringPicker = document.getElementById("stringPicker");
+const nextBtn = document.getElementById("nextBtn");
+const resetScoreBtn = document.getElementById("resetScoreBtn");
+const rootInfo = document.getElementById("rootInfo");
+const questionInfo = document.getElementById("questionInfo");
+const fretboardSvg = document.getElementById("fretboard");
+const clickHint = document.getElementById("clickHint");
+const degreeAnswers = document.getElementById("degreeAnswers");
+const feedback = document.getElementById("feedback");
+const scoreCorrectEl = document.getElementById("scoreCorrect");
+const scoreTotalEl = document.getElementById("scoreTotal");
+const scoreStreakEl = document.getElementById("scoreStreak");
+const stringStatsTable = document.getElementById("stringStatsTable");
+
+let rootPc = 0; // C
+let mode = "pos2deg";
+let activeStrings = [0, 1, 2, 3, 4, 5];
+let current = null; // {stringIndex, fret} in pos2deg / {degree} in deg2pos
+let awaitingNext = false;
+
+const layout = fretboardLayout(FRET_COUNT);
+
+const stats = {
+  total: 0,
+  correct: 0,
+  streak: 0,
+  perString: STRINGS.map(() => ({ correct: 0, total: 0 })),
+};
+
+function buildRootPicker() {
+  rootPicker.innerHTML = "";
+  PC_TO_NOTE_NAME.forEach((name, pc) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "chip" + (pc === rootPc ? " active" : "");
+    btn.textContent = name;
+    btn.addEventListener("click", () => {
+      rootPc = pc;
+      buildRootPicker();
+      newQuestion();
+    });
+    rootPicker.appendChild(btn);
+  });
+}
+
+function buildStringPicker() {
+  stringPicker.innerHTML = "";
+  STRING_LABELS.forEach((label, i) => {
+    const wrap = document.createElement("label");
+    wrap.className = "stringChip";
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.checked = activeStrings.includes(i);
+    cb.addEventListener("change", () => {
+      const next = STRINGS.map((_, idx) => idx).filter((idx) =>
+        idx === i ? cb.checked : activeStrings.includes(idx)
+      );
+      if (next.length === 0) {
+        cb.checked = true; // 最低1本は残す
+        return;
+      }
+      activeStrings = next;
+      newQuestion();
+    });
+    wrap.appendChild(cb);
+    wrap.appendChild(document.createTextNode(label));
+    stringPicker.appendChild(wrap);
+  });
+}
+
+function buildDegreeAnswers() {
+  degreeAnswers.innerHTML = "";
+  DEGREE_LABELS.forEach((label) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "chip degreeBtn";
+    btn.textContent = label;
+    btn.addEventListener("click", () => handleDegreeAnswer(label));
+    degreeAnswers.appendChild(btn);
+  });
+}
+
+function setMode(newMode) {
+  mode = newMode;
+  [...modePicker.children].forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.mode === mode);
+  });
+  degreeAnswers.style.display = mode === "pos2deg" ? "flex" : "none";
+  clickHint.textContent = mode === "deg2pos" ? "指板をクリック（タップ）して回答してください" : "";
+  newQuestion();
+}
+
+function getSvgPoint(evt) {
+  const rect = fretboardSvg.getBoundingClientRect();
+  const vb = fretboardSvg.viewBox.baseVal;
+  return {
+    x: (evt.clientX - rect.left) * (vb.width / rect.width),
+    y: (evt.clientY - rect.top) * (vb.height / rect.height),
+  };
+}
+
+function newQuestion() {
+  awaitingNext = false;
+  feedback.textContent = "";
+  feedback.className = "";
+  rootInfo.textContent = `ルート: ${PC_TO_NOTE_NAME[rootPc]}`;
+
+  if (mode === "pos2deg") {
+    current = pickRandomPosition(activeStrings, FRET_COUNT);
+    questionInfo.textContent = "この音は何度？";
+    renderFretboard(fretboardSvg, {
+      numFrets: FRET_COUNT,
+      activeStringIndices: activeStrings,
+      highlight: { stringIndex: current.stringIndex, fret: current.fret, color: "#4fb3ff" },
+    });
+  } else {
+    current = { degree: pickRandomDegree() };
+    questionInfo.textContent = `度数: ${current.degree}`;
+    renderFretboard(fretboardSvg, { numFrets: FRET_COUNT, activeStringIndices: activeStrings });
+  }
+}
+
+function recordResult(isRight, stringIndex) {
+  stats.total++;
+  if (isRight) {
+    stats.correct++;
+    stats.streak++;
+  } else {
+    stats.streak = 0;
+  }
+  stats.perString[stringIndex].total++;
+  if (isRight) stats.perString[stringIndex].correct++;
+  updateScoreUI();
+  updateStringStatsTable();
+}
+
+function showFeedback(isRight, text) {
+  feedback.textContent = text;
+  feedback.className = isRight ? "ok" : "ng";
+}
+
+function handleDegreeAnswer(chosenDegree) {
+  if (mode !== "pos2deg" || awaitingNext) return;
+  awaitingNext = true;
+  const correct = degreeAtPosition(rootPc, current.stringIndex, current.fret);
+  const isRight = chosenDegree === correct;
+  recordResult(isRight, current.stringIndex);
+  showFeedback(isRight, isRight ? "正解！" : `不正解。正解は ${correct} でした`);
+  renderFretboard(fretboardSvg, {
+    numFrets: FRET_COUNT,
+    activeStringIndices: activeStrings,
+    highlight: {
+      stringIndex: current.stringIndex,
+      fret: current.fret,
+      color: isRight ? "#22c55e" : "#ef4444",
+      label: correct,
+    },
+  });
+  setTimeout(newQuestion, 900);
+}
+
+function handleFretboardClick(evt) {
+  if (mode !== "deg2pos" || awaitingNext) return;
+  const { x, y } = getSvgPoint(evt);
+  const { stringIndex, fret } = nearestFretboardPosition(x, y, layout, FRET_COUNT);
+  if (!activeStrings.includes(stringIndex)) return;
+  awaitingNext = true;
+  const actualDegree = degreeAtPosition(rootPc, stringIndex, fret);
+  const isRight = actualDegree === current.degree;
+  recordResult(isRight, stringIndex);
+  showFeedback(
+    isRight,
+    isRight ? "正解！" : `不正解。そこは ${actualDegree} でした（${current.degree} は他の位置にもあります）`
+  );
+  renderFretboard(fretboardSvg, {
+    numFrets: FRET_COUNT,
+    activeStringIndices: activeStrings,
+    highlight: { stringIndex, fret, color: isRight ? "#22c55e" : "#ef4444", label: actualDegree },
+  });
+  setTimeout(newQuestion, 1000);
+}
+
+function updateScoreUI() {
+  scoreCorrectEl.textContent = String(stats.correct);
+  scoreTotalEl.textContent = String(stats.total);
+  scoreStreakEl.textContent = String(stats.streak);
+}
+
+function updateStringStatsTable() {
+  const rows = STRING_LABELS.map((label, i) => {
+    const s = stats.perString[i];
+    const pct = s.total ? Math.round((s.correct / s.total) * 100) : null;
+    return `<tr><td>${label}</td><td>${s.correct}/${s.total}</td><td>${pct === null ? "-" : pct + "%"}</td></tr>`;
+  }).join("");
+  stringStatsTable.innerHTML = `<tr><th>弦</th><th>正解/出題</th><th>正答率</th></tr>${rows}`;
+}
+
+function resetScore() {
+  stats.total = 0;
+  stats.correct = 0;
+  stats.streak = 0;
+  stats.perString = STRINGS.map(() => ({ correct: 0, total: 0 }));
+  updateScoreUI();
+  updateStringStatsTable();
+}
+
+[...modePicker.children].forEach((btn) => {
+  btn.addEventListener("click", () => setMode(btn.dataset.mode));
+});
+nextBtn.addEventListener("click", newQuestion);
+resetScoreBtn.addEventListener("click", resetScore);
+fretboardSvg.addEventListener("click", handleFretboardClick);
+
+buildRootPicker();
+buildStringPicker();
+buildDegreeAnswers();
+updateScoreUI();
+updateStringStatsTable();
+setMode("pos2deg");

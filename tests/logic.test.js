@@ -15,6 +15,17 @@ const {
   computeVoicing,
   colorForLabel,
   escapeHtml,
+  PC_TO_NOTE_NAME,
+  DEGREE_LABELS,
+  pitchClassAtPosition,
+  degreeForPitchClass,
+  degreeAtPosition,
+  pickRandomPosition,
+  pickRandomDegree,
+  FRET_COUNT,
+  fretboardLayout,
+  fretboardPointFor,
+  nearestFretboardPosition,
 } = require("../logic.js");
 
 describe("bareDegree", () => {
@@ -215,5 +226,97 @@ describe("colorForLabel", () => {
 describe("escapeHtml", () => {
   it("HTML特殊文字をエスケープする", () => {
     assert.equal(escapeHtml(`<a href="x">&'</a>`), "&lt;a href=&quot;x&quot;&gt;&amp;&#39;&lt;/a&gt;");
+  });
+});
+
+describe("PC_TO_NOTE_NAME / DEGREE_LABELS", () => {
+  it("12個のピッチクラスすべてに音名がある", () => {
+    assert.equal(PC_TO_NOTE_NAME.length, 12);
+    assert.equal(PC_TO_NOTE_NAME[0], "C");
+    assert.equal(PC_TO_NOTE_NAME[9], "A");
+  });
+  it("12個のピッチクラスすべてに度数ラベルがある", () => {
+    assert.equal(DEGREE_LABELS.length, 12);
+    assert.equal(DEGREE_LABELS[0], "1");
+    assert.equal(DEGREE_LABELS[4], "3");
+    assert.equal(DEGREE_LABELS[7], "5");
+    assert.equal(DEGREE_LABELS[11], "7");
+  });
+});
+
+describe("pitchClassAtPosition", () => {
+  it("開放弦(0フレット)は開放音のピッチクラスそのもの", () => {
+    assert.equal(pitchClassAtPosition(0, 0), STRINGS[0].openPc);
+  });
+  it("フレット分だけ半音が上がる", () => {
+    assert.equal(pitchClassAtPosition(1, 3), (STRINGS[1].openPc + 3) % 12);
+  });
+  it("12フレット（1オクターブ上）は開放音と同じピッチクラス", () => {
+    assert.equal(pitchClassAtPosition(5, 12), STRINGS[5].openPc);
+  });
+});
+
+describe("degreeForPitchClass", () => {
+  it("ルートと同じピッチクラスは1度", () => {
+    assert.equal(degreeForPitchClass(0, 0), "1");
+  });
+  it("長3度・完全5度を正しく判定する（Cから見たE/G）", () => {
+    assert.equal(degreeForPitchClass(0, 4), "3");
+    assert.equal(degreeForPitchClass(0, 7), "5");
+  });
+  it("ルートをまたぐ場合も正しく判定する（Aから見たC＝♭3）", () => {
+    assert.equal(degreeForPitchClass(9, 0), "♭3");
+  });
+  it("Gから見たFは♭7", () => {
+    assert.equal(degreeForPitchClass(7, 5), "♭7");
+  });
+});
+
+describe("degreeAtPosition", () => {
+  it("ピッチクラス計算と度数計算を組み合わせた結果と一致する", () => {
+    const rootPc = 9; // A
+    const stringIndex = 0; // 6弦(開放E)
+    const fret = 8; // E+8半音=C
+    assert.equal(
+      degreeAtPosition(rootPc, stringIndex, fret),
+      degreeForPitchClass(rootPc, pitchClassAtPosition(stringIndex, fret)),
+    );
+    assert.equal(degreeAtPosition(rootPc, stringIndex, fret), "♭3");
+  });
+});
+
+describe("pickRandomPosition", () => {
+  it("指定した弦の範囲内から選ばれる", () => {
+    for (let i = 0; i < 50; i++) {
+      const { stringIndex, fret } = pickRandomPosition([1, 3], 12);
+      assert.ok([1, 3].includes(stringIndex));
+      assert.ok(fret >= 0 && fret <= 12);
+    }
+  });
+});
+
+describe("pickRandomDegree", () => {
+  it("12種類の度数ラベルのいずれかを返す", () => {
+    for (let i = 0; i < 50; i++) {
+      assert.ok(DEGREE_LABELS.includes(pickRandomDegree()));
+    }
+  });
+});
+
+describe("fretboardLayout / fretboardPointFor / nearestFretboardPosition", () => {
+  it("1弦(index5)が一番上の行、6弦(index0)が一番下の行になる", () => {
+    const layout = fretboardLayout(FRET_COUNT);
+    const topString = fretboardPointFor(5, 0, layout);
+    const bottomString = fretboardPointFor(0, 0, layout);
+    assert.ok(topString.y < bottomString.y);
+  });
+  it("格子点の座標から元の弦・フレットに戻せる（往復変換）", () => {
+    const layout = fretboardLayout(FRET_COUNT);
+    for (let stringIndex = 0; stringIndex < STRINGS.length; stringIndex++) {
+      for (let fret = 0; fret <= FRET_COUNT; fret++) {
+        const { x, y } = fretboardPointFor(stringIndex, fret, layout);
+        assert.deepEqual(nearestFretboardPosition(x, y, layout, FRET_COUNT), { stringIndex, fret });
+      }
+    }
   });
 });

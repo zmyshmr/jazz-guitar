@@ -1,6 +1,6 @@
 # Jazz Guitar 進捗
 
-最終更新：2026-12-03（PR運用への移行）
+最終更新：2026-12-04
 
 ## 現状
 - コードトーン練習ツール（v1）を作成（`index.html` / `app.js`）
@@ -27,9 +27,19 @@
 - GitHub Actions経由でGitHub Pagesに公開済み: https://zmyshmr.github.io/jazz-guitar/
   - iPad等、同一Wi-Fiでなくてもブラウザから直接アクセス可能
 
+- **度数当てドリル（v1）を追加**（`degree-drill.html` / `degree-drill.js`）。コードトーン練習だけだと運指パターンの暗記になりがちという課題感から、指板上の音とルートからの度数の関係を鍛える専用ツールとして新設
+  - ルート音（12音）・出題する弦（6弦個別にON/OFF）を選択可能
+  - 2モード：「位置→度数」（光った位置の度数をボタンで回答）／「度数→位置」（出題された度数の位置を指板上でクリック/タップして回答）
+  - 指板は0〜12フレットの全体表示（1弦が上、6弦が下。タブ譜と同じ並び）、3/5/7/9/12フレットにインレイ目印
+  - 正解数・連続正解数に加え、弦ごとの正答率を表で可視化（苦手な弦が分かる）
+  - `logic.js`に`PC_TO_NOTE_NAME`/`DEGREE_LABELS`/`pitchClassAtPosition`/`degreeForPitchClass`/`degreeAtPosition`/`pickRandomPosition`/`pickRandomDegree`/`fretboardLayout`/`fretboardPointFor`/`nearestFretboardPosition`/`renderFretboard`を追加し、`tests/logic.test.js`にテストを追加（50件に増加）
+  - index.html・degree-drill.html相互にリンクを設置
+  - ブラウザで両モード・弦制限・成績リセットの動作確認済み（iPadサイズでの表示も確認済み）
+
 ## 次にやること
 - 実際にギターを弾きながら使ってみて使用感を確認（iPadでの利用含む）
+- 度数当てドリルをしばらく使ってみて、フレット範囲の拡張やタイムアタックモードなど追加要望があれば検討
 
 ## 課題・メモ
-- ギターの指板上の音を把握できていない
+- ギターの指板上の音を把握できていない（度数当てドリルで鍛える）
 - コードトーンの構成音を把握できていない

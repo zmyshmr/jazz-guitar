@@ -1,6 +1,6 @@
 # Jazz Guitar 進捗
 
-最終更新：2026-12-04
+最終更新：2026-12-05
 
 ## 現状
 - コードトーン練習ツール（v1）を作成（`index.html` / `app.js`）
@@ -35,6 +35,10 @@
   - `logic.js`に`PC_TO_NOTE_NAME`/`DEGREE_LABELS`/`pitchClassAtPosition`/`degreeForPitchClass`/`degreeAtPosition`/`pickRandomPosition`/`pickRandomDegree`/`fretboardLayout`/`fretboardPointFor`/`nearestFretboardPosition`/`renderFretboard`を追加し、`tests/logic.test.js`にテストを追加（50件に増加）
   - index.html・degree-drill.html相互にリンクを設置
   - ブラウザで両モード・弦制限・成績リセットの動作確認済み（iPadサイズでの表示も確認済み）
+  - **度数当てドリルに3点の修正を追加**
+    - 「位置→度数」モードで問題（光る丸）が表示された瞬間に、その音をピアノ風の音色で再生（`logic.js`に`freqAtPosition`を追加、`degree-drill.js`にapp.jsと同じ倍音合成の`playTone`/`ensureAudioCtx`を実装）
+    - 回答が不正解だったときは、正解表示から次の問題までの待ち時間を延長（位置→度数: 900ms→2000ms、度数→位置: 1000ms→2200ms。正解時は従来通り）
+    - コードトーン練習ツールと同じ「暗い背景＋傾いた指板グリッド＋太いナット線」のテイストを保ちつつ、度数当てドリル専用の新アイコンを作成（4色の和音ドットではなく、出題中の1音を狙う単色の照準リング）。`degree-drill-icon-512.png`等の新ファイルとして追加し、`degree-drill.html`のfaviconリンクを切り替え
 
 ## 次にやること
 - 実際にギターを弾きながら使ってみて使用感を確認（iPadでの利用含む）

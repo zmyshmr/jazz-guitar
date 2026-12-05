@@ -20,6 +20,7 @@ const {
   pitchClassAtPosition,
   degreeForPitchClass,
   degreeAtPosition,
+  freqAtPosition,
   pickRandomPosition,
   pickRandomDegree,
   FRET_COUNT,
@@ -282,6 +283,17 @@ describe("degreeAtPosition", () => {
       degreeForPitchClass(rootPc, pitchClassAtPosition(stringIndex, fret)),
     );
     assert.equal(degreeAtPosition(rootPc, stringIndex, fret), "♭3");
+  });
+});
+
+describe("freqAtPosition", () => {
+  it("開放弦(fret=0)はそのまま開放弦の周波数", () => {
+    assert.equal(freqAtPosition(0, 0), STRINGS[0].openFreq);
+  });
+
+  it("12フレット上がると周波数は2倍（1オクターブ）になる", () => {
+    const freq = freqAtPosition(1, 12);
+    assert.ok(Math.abs(freq - STRINGS[1].openFreq * 2) < 0.001);
   });
 });
 

@@ -28,6 +28,38 @@ let awaitingNext = false;
 
 const layout = fretboardLayout(FRET_COUNT);
 
+// 出題音の再生（app.jsのAudioEngine.playMelodyと同じ、倍音を重ねたピアノ風の減衰音）
+let audioCtx = null;
+function ensureAudioCtx() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === "suspended") audioCtx.resume();
+  return audioCtx;
+}
+
+function playTone(freq, duration = 0.6) {
+  const ctx = ensureAudioCtx();
+  const time = ctx.currentTime;
+  const out = ctx.createGain();
+  out.gain.value = 0.4;
+  out.connect(ctx.destination);
+  const partials = [
+    [1, 1.0], [2, 0.5], [3, 0.28], [4, 0.14], [5, 0.09], [6, 0.05],
+  ];
+  partials.forEach(([mult, amp], i) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.value = freq * mult;
+    const decay = Math.max(0.12, duration - i * 0.03);
+    gain.gain.setValueAtTime(0.0001, time);
+    gain.gain.exponentialRampToValueAtTime(amp, time + 0.004);
+    gain.gain.exponentialRampToValueAtTime(0.0001, time + decay);
+    osc.connect(gain).connect(out);
+    osc.start(time);
+    osc.stop(time + decay + 0.02);
+  });
+}
+
 const stats = {
   total: 0,
   correct: 0,
@@ -121,6 +153,7 @@ function newQuestion() {
       activeStringIndices: activeStrings,
       highlight: { stringIndex: current.stringIndex, fret: current.fret, color: "#4fb3ff" },
     });
+    playTone(freqAtPosition(current.stringIndex, current.fret));
   } else {
     current = { degree: pickRandomDegree() };
     questionInfo.textContent = `度数: ${current.degree}`;
@@ -164,7 +197,7 @@ function handleDegreeAnswer(chosenDegree) {
       label: correct,
     },
   });
-  setTimeout(newQuestion, 900);
+  setTimeout(newQuestion, isRight ? 900 : 2000);
 }
 
 function handleFretboardClick(evt) {
@@ -185,7 +218,7 @@ function handleFretboardClick(evt) {
     activeStringIndices: activeStrings,
     highlight: { stringIndex, fret, color: isRight ? "#22c55e" : "#ef4444", label: actualDegree },
   });
-  setTimeout(newQuestion, 1000);
+  setTimeout(newQuestion, isRight ? 1000 : 2200);
 }
 
 function updateScoreUI() {

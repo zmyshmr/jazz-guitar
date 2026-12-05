@@ -267,6 +267,11 @@ function degreeAtPosition(rootPc, stringIndex, fret) {
   return degreeForPitchClass(rootPc, pitchClassAtPosition(stringIndex, fret));
 }
 
+// 指板上の位置(弦番号0-5, フレット番号)が鳴らす周波数を返す
+function freqAtPosition(stringIndex, fret) {
+  return STRINGS[stringIndex].openFreq * Math.pow(2, fret / 12);
+}
+
 // 出題対象の弦の中からランダムに1箇所を選ぶ（stringIndices: 出題対象の弦番号の配列）
 function pickRandomPosition(stringIndices, numFrets) {
   const stringIndex = stringIndices[Math.floor(Math.random() * stringIndices.length)];
@@ -356,6 +361,7 @@ if (typeof module !== "undefined" && module.exports) {
     STRINGS, WINDOW_SIZE, computeVoicing, colorForLabel, renderDiagram,
     escapeHtml,
     PC_TO_NOTE_NAME, DEGREE_LABELS, pitchClassAtPosition, degreeForPitchClass, degreeAtPosition,
+    freqAtPosition,
     pickRandomPosition, pickRandomDegree,
     FRET_COUNT, FRET_MARKERS, fretboardLayout, fretboardPointFor, nearestFretboardPosition, renderFretboard,
   };

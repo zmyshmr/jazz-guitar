@@ -252,8 +252,20 @@ nextBtn.addEventListener("click", newQuestion);
 resetScoreBtn.addEventListener("click", resetScore);
 fretboardSvg.addEventListener("click", handleFretboardClick);
 // 最初のユーザー操作でAudioContextを有効化しておく（回答後のsetTimeout経由のnewQuestionはユーザー操作とみなされず、
-// ブラウザの自動再生ポリシーでsuspendedのままになってしまうため）
-document.addEventListener("pointerdown", ensureAudioCtx, { once: true });
+// ブラウザの自動再生ポリシーでsuspendedのままになってしまうため）。
+// iOS Safariはresume()だけでは不十分で、同じ操作の中で実際に音（無音でも可）を鳴らさないと解禁されないため、
+// 無音バッファを1回再生して確実にアンロックする
+function unlockAudio() {
+  const ctx = ensureAudioCtx();
+  const buffer = ctx.createBuffer(1, 1, 22050);
+  const source = ctx.createBufferSource();
+  source.buffer = buffer;
+  source.connect(ctx.destination);
+  source.start(0);
+}
+["pointerdown", "touchend", "click"].forEach((evt) => {
+  document.addEventListener(evt, unlockAudio, { once: true });
+});
 
 buildRootPicker();
 buildStringPicker();

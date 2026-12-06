@@ -251,6 +251,9 @@ function resetScore() {
 nextBtn.addEventListener("click", newQuestion);
 resetScoreBtn.addEventListener("click", resetScore);
 fretboardSvg.addEventListener("click", handleFretboardClick);
+// 最初のユーザー操作でAudioContextを有効化しておく（回答後のsetTimeout経由のnewQuestionはユーザー操作とみなされず、
+// ブラウザの自動再生ポリシーでsuspendedのままになってしまうため）
+document.addEventListener("pointerdown", ensureAudioCtx, { once: true });
 
 buildRootPicker();
 buildStringPicker();

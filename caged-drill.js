@@ -34,11 +34,26 @@ const mapStatsPanel = document.getElementById("mapStatsPanel");
 const mapStatsTable = document.getElementById("mapStatsTable");
 const mapLegend = document.getElementById("mapLegend");
 
+const scaleStage = document.getElementById("scaleStage");
+const scaleInfo = document.getElementById("scaleInfo");
+const scaleQuestion = document.getElementById("scaleQuestion");
+const cagedScaleSvg = document.getElementById("cagedScale");
+const degreeAnswersScale = document.getElementById("degreeAnswersScale");
+const scaleFeedback = document.getElementById("scaleFeedback");
+const scaleScoreCorrectEl = document.getElementById("scaleScoreCorrect");
+const scaleScoreTotalEl = document.getElementById("scaleScoreTotal");
+const scaleScoreStreakEl = document.getElementById("scaleScoreStreak");
+const scaleStatsPanel = document.getElementById("scaleStatsPanel");
+const scaleStatsTable = document.getElementById("scaleStatsTable");
+
+const SCALE_DEGREES = ["1", "2", "3", "4", "5", "6", "7"];
+
 let rootPc = 0; // C
 let mode = "diagram";
 let awaitingNext = false;
 let currentDiagram = null; // { shapeKey, cycle }
 let currentMap = null; // { instances, inst, centerFret }
+let currentScale = null; // { shapeKey, base, span, perString, tone }
 
 function freshShapeStats() {
   const s = {};
@@ -48,6 +63,7 @@ function freshShapeStats() {
 
 const statsDiagram = { total: 0, correct: 0, streak: 0, perShape: freshShapeStats() };
 const statsMap = { total: 0, correct: 0, streak: 0, perShape: freshShapeStats() };
+const statsScale = { total: 0, correct: 0, streak: 0, perShape: freshShapeStats() };
 
 function buildRootPicker() {
   rootPicker.innerHTML = "";
@@ -78,6 +94,18 @@ function buildShapeAnswers(container, onAnswer) {
   });
 }
 
+function buildDegreeAnswers(container, onAnswer) {
+  container.innerHTML = "";
+  SCALE_DEGREES.forEach((degree) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "chip shapeBtn";
+    btn.textContent = degree;
+    btn.addEventListener("click", () => onAnswer(degree));
+    container.appendChild(btn);
+  });
+}
+
 function buildMapLegend() {
   mapLegend.innerHTML = CAGED_SHAPE_ORDER.map((shapeKey) =>
     `<span><span class="dot" style="background:${CAGED_SHAPE_COLOR[shapeKey]}"></span>${shapeKey}形</span>`
@@ -93,12 +121,15 @@ function setMode(newMode) {
   diagramStatsPanel.classList.toggle("hidden", mode !== "diagram");
   mapStage.classList.toggle("hidden", mode !== "map");
   mapStatsPanel.classList.toggle("hidden", mode !== "map");
+  scaleStage.classList.toggle("hidden", mode !== "scale");
+  scaleStatsPanel.classList.toggle("hidden", mode !== "scale");
   newQuestion();
 }
 
 function newQuestion() {
   if (mode === "diagram") newDiagramQuestion();
-  else newMapQuestion();
+  else if (mode === "map") newMapQuestion();
+  else newScaleQuestion();
 }
 
 // ---------- 形当てクイズ ----------
@@ -209,17 +240,90 @@ function updateMapStatsTable() {
   mapStatsTable.innerHTML = `<tr><th>形</th><th>正解/出題</th><th>正答率</th></tr>${rows}`;
 }
 
+// ---------- スケール重ね合わせ ----------
+
+function newScaleQuestion() {
+  awaitingNext = false;
+  scaleFeedback.textContent = "";
+  scaleFeedback.className = "feedback";
+
+  const shapeKey = CAGED_SHAPE_ORDER[Math.floor(Math.random() * CAGED_SHAPE_ORDER.length)];
+  const base0 = cagedShapeBaseFret(shapeKey, rootPc);
+  const span = cagedShapeSpan(shapeKey);
+  const cycle = (base0 + 12 + span.max <= 15 && Math.random() < 0.5) ? 1 : 0;
+  const { base, perString } = cagedShapeScaleTones(shapeKey, rootPc, cycle);
+
+  const candidates = [];
+  perString.forEach((tones, stringIndex) => {
+    tones.forEach((t) => candidates.push({ stringIndex, ...t }));
+  });
+  const tone = candidates[Math.floor(Math.random() * candidates.length)];
+  currentScale = { shapeKey, base, span, perString, tone };
+
+  scaleInfo.textContent = `ルート: ${PC_TO_NOTE_NAME[rootPc]} / 現在の形: ${shapeKey}形`;
+  scaleQuestion.textContent = "ハイライトされた音は、この形の中で何度？";
+  renderCagedScale(cagedScaleSvg, {
+    base, span, perString, shapeKey,
+    highlight: { stringIndex: tone.stringIndex, fret: tone.fret },
+    reveal: false,
+  });
+}
+
+function recordScaleResult(isRight, shapeKey) {
+  statsScale.total++;
+  if (isRight) { statsScale.correct++; statsScale.streak++; } else { statsScale.streak = 0; }
+  statsScale.perShape[shapeKey].total++;
+  if (isRight) statsScale.perShape[shapeKey].correct++;
+  updateScaleScoreUI();
+  updateScaleStatsTable();
+}
+
+function handleScaleAnswer(answerDegree) {
+  if (mode !== "scale" || awaitingNext) return;
+  awaitingNext = true;
+  const isRight = answerDegree === currentScale.tone.label;
+  recordScaleResult(isRight, currentScale.shapeKey);
+  scaleFeedback.textContent = isRight ? "正解！" : `不正解。正解は ${currentScale.tone.label} 度でした`;
+  scaleFeedback.className = "feedback " + (isRight ? "ok" : "ng");
+  renderCagedScale(cagedScaleSvg, {
+    base: currentScale.base, span: currentScale.span, perString: currentScale.perString, shapeKey: currentScale.shapeKey,
+    highlight: { stringIndex: currentScale.tone.stringIndex, fret: currentScale.tone.fret },
+    reveal: true,
+  });
+  setTimeout(newScaleQuestion, isRight ? 1200 : 2400);
+}
+
+function updateScaleScoreUI() {
+  scaleScoreCorrectEl.textContent = String(statsScale.correct);
+  scaleScoreTotalEl.textContent = String(statsScale.total);
+  scaleScoreStreakEl.textContent = String(statsScale.streak);
+}
+
+function updateScaleStatsTable() {
+  const rows = CAGED_SHAPE_ORDER.map((shapeKey) => {
+    const s = statsScale.perShape[shapeKey];
+    const pct = s.total ? Math.round((s.correct / s.total) * 100) : null;
+    return `<tr><td>${shapeKey}形</td><td>${s.correct}/${s.total}</td><td>${pct === null ? "-" : pct + "%"}</td></tr>`;
+  }).join("");
+  scaleStatsTable.innerHTML = `<tr><th>形</th><th>正解/出題</th><th>正答率</th></tr>${rows}`;
+}
+
 function resetScore() {
   if (mode === "diagram") {
     statsDiagram.total = 0; statsDiagram.correct = 0; statsDiagram.streak = 0;
     statsDiagram.perShape = freshShapeStats();
     updateDiagramScoreUI();
     updateDiagramStatsTable();
-  } else {
+  } else if (mode === "map") {
     statsMap.total = 0; statsMap.correct = 0; statsMap.streak = 0;
     statsMap.perShape = freshShapeStats();
     updateMapScoreUI();
     updateMapStatsTable();
+  } else {
+    statsScale.total = 0; statsScale.correct = 0; statsScale.streak = 0;
+    statsScale.perShape = freshShapeStats();
+    updateScaleScoreUI();
+    updateScaleStatsTable();
   }
 }
 
@@ -232,9 +336,12 @@ resetScoreBtn.addEventListener("click", resetScore);
 buildRootPicker();
 buildShapeAnswers(shapeAnswersDiagram, handleDiagramAnswer);
 buildShapeAnswers(shapeAnswersMap, handleMapAnswer);
+buildDegreeAnswers(degreeAnswersScale, handleScaleAnswer);
 buildMapLegend();
 updateDiagramScoreUI();
 updateDiagramStatsTable();
 updateMapScoreUI();
 updateMapStatsTable();
+updateScaleScoreUI();
+updateScaleStatsTable();
 setMode("diagram");

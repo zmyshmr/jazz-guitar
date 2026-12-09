@@ -34,6 +34,7 @@ const {
   cagedShapeDiagramData,
   cagedMapInstances,
   cagedShapeCenterFret,
+  cagedShapeScaleTones,
 } = require("../logic.js");
 
 describe("bareDegree", () => {
@@ -398,5 +399,44 @@ describe("cagedMapInstances", () => {
 describe("cagedShapeCenterFret", () => {
   it("範囲の中央のフレットを返す", () => {
     assert.equal(cagedShapeCenterFret({ base: 5, span: { min: 0, max: 3 } }), 7);
+  });
+});
+
+describe("cagedShapeScaleTones", () => {
+  it("ルートCのC形：5弦(index1)はラの6度・シの7度・ド(R)の1度のみが残る（レ#などの半音は除外）", () => {
+    const { base, perString } = cagedShapeScaleTones("C", 0);
+    assert.equal(base, 0);
+    assert.deepEqual(perString[1], [
+      { fret: 0, offset: 0, label: "6", isChordTone: false },
+      { fret: 2, offset: 2, label: "7", isChordTone: false },
+      { fret: 3, offset: 3, label: "1", isChordTone: true },
+    ]);
+  });
+
+  it("コードトーンの数は、その形の開放コードの構成音数（ミュート弦を除く）と一致する", () => {
+    for (const shapeKey of CAGED_SHAPE_ORDER) {
+      const expected = CAGED_SHAPES[shapeKey].filter((e) => e !== null).length;
+      const { perString } = cagedShapeScaleTones(shapeKey, 3);
+      const actual = perString.flat().filter((t) => t.isChordTone).length;
+      assert.equal(actual, expected);
+    }
+  });
+
+  it("残る音はすべて臨時記号なしの度数（メジャースケール上の音）のみ", () => {
+    for (const shapeKey of CAGED_SHAPE_ORDER) {
+      const { perString } = cagedShapeScaleTones(shapeKey, 7);
+      for (const tones of perString) {
+        for (const t of tones) {
+          assert.ok(!t.label.includes("♭") && !t.label.includes("♯"));
+        }
+      }
+    }
+  });
+
+  it("cycleを1つ進めるとbaseが12上がり、度数の内容は変わらない", () => {
+    const d0 = cagedShapeScaleTones("G", 2, 0);
+    const d1 = cagedShapeScaleTones("G", 2, 1);
+    assert.equal(d1.base, d0.base + 12);
+    assert.deepEqual(d1.perString.map((t) => t.map((x) => x.label)), d0.perString.map((t) => t.map((x) => x.label)));
   });
 });

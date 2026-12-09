@@ -86,6 +86,7 @@
         <div class="chipRow" id="modePicker">
           <button type="button" class="chip" data-mode="diagram">形当てクイズ</button>
           <button type="button" class="chip" data-mode="map">位置当てクイズ</button>
+          <button type="button" class="chip" data-mode="scale">スケール重ね合わせ</button>
         </div>
       </div>
     </div>
@@ -95,7 +96,8 @@
     </div>
     <p class="help">
       「形当てクイズ」：表示されたコードダイアグラムが、CAGEDのC/A/G/E/Dどの形かを当てます（色はR=赤・3=青・5=緑）。<br>
-      「位置当てクイズ」：指板上に光っている位置が、選んだルートのCAGEDのどの形の範囲に入るかを当てます。回答後は5つの形の範囲がすべて表示されるので、指板全体の地図として確認できます。
+      「位置当てクイズ」：指板上に光っている位置が、選んだルートのCAGEDのどの形の範囲に入るかを当てます。回答後は5つの形の範囲がすべて表示されるので、指板全体の地図として確認できます。<br>
+      「スケール重ね合わせ」：今見えているCAGED形の範囲内で光っている音が、メジャースケールの何度かを当てます。回答後はその形の範囲にあるスケール音がすべて表示されます（大きい色付きの丸＝コードトーン、小さいグレーの丸＝その他のスケール音）。
     </p>
   </div>
 
@@ -124,6 +126,18 @@
     <div class="legend" id="mapLegend"></div>
   </div>
 
+  <div class="panel stage hidden" id="scaleStage">
+    <div id="scaleInfo" class="rootInfo"></div>
+    <div id="scaleQuestion"></div>
+    <svg id="cagedScale" viewBox="0 0 220 260"></svg>
+    <div class="chipRow" id="degreeAnswersScale"></div>
+    <div id="scaleFeedback" class="feedback"></div>
+    <div class="scoreRow">
+      <span>正解: <b id="scaleScoreCorrect">0</b> / <span id="scaleScoreTotal">0</span></span>
+      <span>連続正解: <b id="scaleScoreStreak">0</b></span>
+    </div>
+  </div>
+
   <div class="panel" id="diagramStatsPanel">
     <div class="sub" style="margin-bottom:8px;">形ごとの正答率（形当てクイズ）</div>
     <table class="statsTable" id="diagramStatsTable"></table>
@@ -132,9 +146,13 @@
     <div class="sub" style="margin-bottom:8px;">形ごとの正答率（位置当てクイズ）</div>
     <table class="statsTable" id="mapStatsTable"></table>
   </div>
+  <div class="panel hidden" id="scaleStatsPanel">
+    <div class="sub" style="margin-bottom:8px;">形ごとの正答率（スケール重ね合わせ）</div>
+    <table class="statsTable" id="scaleStatsTable"></table>
+  </div>
 </div>
 
-<script src="logic.js?v=5"></script>
-<script src="caged-drill.js?v=1"></script>
+<script src="logic.js?v=6"></script>
+<script src="caged-drill.js?v=2"></script>
 </body>
 </html>

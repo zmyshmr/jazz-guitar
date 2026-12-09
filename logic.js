@@ -347,6 +347,133 @@ function renderFretboard(svgEl, { numFrets = FRET_COUNT, activeStringIndices, hi
   svgEl.innerHTML = parts.join("\n");
 }
 
+// ---------- CAGEDシステム ----------
+
+// 各CAGED形の、開放コード時の構成（弦index0=6弦...5=1弦）。
+// nullはミュート弦。offsetは形の基準フレットからの相対フレット、labelは度数（R/3/5）。
+// 開放C/A/G/E/Dコードの実音から算出した値（メジャートライアドのみ対応）。
+const CAGED_SHAPES = {
+  E: [
+    { offset: 0, label: "R" }, { offset: 2, label: "5" }, { offset: 2, label: "R" },
+    { offset: 1, label: "3" }, { offset: 0, label: "5" }, { offset: 0, label: "R" },
+  ],
+  A: [
+    null, { offset: 0, label: "R" }, { offset: 2, label: "5" },
+    { offset: 2, label: "R" }, { offset: 2, label: "3" }, { offset: 0, label: "5" },
+  ],
+  G: [
+    { offset: 3, label: "R" }, { offset: 2, label: "3" }, { offset: 0, label: "5" },
+    { offset: 0, label: "R" }, { offset: 0, label: "3" }, { offset: 3, label: "R" },
+  ],
+  D: [
+    null, null, { offset: 0, label: "R" },
+    { offset: 2, label: "5" }, { offset: 3, label: "R" }, { offset: 2, label: "3" },
+  ],
+  C: [
+    null, { offset: 3, label: "R" }, { offset: 2, label: "3" },
+    { offset: 0, label: "5" }, { offset: 1, label: "R" }, { offset: 0, label: "3" },
+  ],
+};
+
+// 指板を上がるときの出現順（CAGEDの名前の由来そのもの）
+const CAGED_SHAPE_ORDER = ["C", "A", "G", "E", "D"];
+
+const CAGED_SHAPE_COLOR = { C: "#ff5a5f", A: "#4fb3ff", G: "#22c55e", E: "#a855f7", D: "#f59e0b" };
+
+// その形が構成音を持つフレット範囲（基準フレットからの相対オフセットのmin/max）
+function cagedShapeSpan(shapeKey) {
+  let min = Infinity, max = -Infinity;
+  for (const entry of CAGED_SHAPES[shapeKey]) {
+    if (!entry) continue;
+    if (entry.offset < min) min = entry.offset;
+    if (entry.offset > max) max = entry.offset;
+  }
+  return { min, max };
+}
+
+// 指定したroot（pitch class）でその形を弾くときの基準フレット（0〜11）
+function cagedShapeBaseFret(shapeKey, rootPc) {
+  const def = CAGED_SHAPES[shapeKey];
+  const idx = def.findIndex((e) => e !== null);
+  const entry = def[idx];
+  return ((rootPc - STRINGS[idx].openPc - entry.offset) % 12 + 12) % 12;
+}
+
+// 形当てクイズ用：renderDiagramにそのまま渡せる形のダイアグラムデータ
+function cagedShapeDiagramData(shapeKey, rootPc, cycle = 0) {
+  const def = CAGED_SHAPES[shapeKey];
+  const span = cagedShapeSpan(shapeKey);
+  const base = cagedShapeBaseFret(shapeKey, rootPc) + cycle * 12;
+  const voicing = def.map((entry, i) => {
+    if (!entry) return { fret: null, label: null, freq: null };
+    const fret = base + entry.offset;
+    return { fret, label: entry.label, freq: STRINGS[i].openFreq * Math.pow(2, fret / 12) };
+  });
+  return { anchorFret: base + span.min, voicing, base, span };
+}
+
+// 指定したrootについて、指定フレット数以内に収まる全CAGED形の出現位置を、基準フレット昇順で返す
+function cagedMapInstances(rootPc, numFrets) {
+  const instances = [];
+  for (const shapeKey of CAGED_SHAPE_ORDER) {
+    const base0 = cagedShapeBaseFret(shapeKey, rootPc);
+    const span = cagedShapeSpan(shapeKey);
+    for (let cycle = 0; base0 + cycle * 12 <= numFrets; cycle++) {
+      instances.push({ shape: shapeKey, base: base0 + cycle * 12, span });
+    }
+  }
+  instances.sort((a, b) => a.base - b.base);
+  return instances;
+}
+
+// マップドリル用：ある形の出現位置の「代表フレット」（範囲の中央）
+function cagedShapeCenterFret(instance) {
+  return instance.base + Math.round((instance.span.min + instance.span.max) / 2);
+}
+
+// 指板全体マップの描画（CAGED各形の範囲を帯で表示する／出題時は位置だけをハイライトする）
+function renderCagedMap(svgEl, { numFrets = 15, instances, highlightFret } = {}) {
+  const layout = fretboardLayout(numFrets);
+  const topPad = 20;
+  const top = layout.marginY + topPad;
+  const bottom = top + layout.stringGap * (STRINGS.length - 1);
+  let parts = [];
+
+  for (let s = 0; s < STRINGS.length; s++) {
+    const y = top + s * layout.stringGap;
+    parts.push(`<line x1="${layout.marginX}" y1="${y}" x2="${layout.marginX + numFrets * layout.fretGap}" y2="${y}" stroke="#222" stroke-width="1.5"/>`);
+  }
+  for (let f = 0; f <= numFrets; f++) {
+    const x = layout.marginX + f * layout.fretGap;
+    parts.push(`<line x1="${x}" y1="${top}" x2="${x}" y2="${bottom}" stroke="#222" stroke-width="${f === 0 ? 4 : 1}"/>`);
+  }
+  for (const f of FRET_MARKERS) {
+    if (f > numFrets) continue;
+    const x = layout.marginX + f * layout.fretGap;
+    parts.push(`<text x="${x}" y="${bottom + 18}" font-size="11" text-anchor="middle" fill="#666">${f}</text>`);
+  }
+
+  if (instances) {
+    instances.forEach((inst) => {
+      const color = CAGED_SHAPE_COLOR[inst.shape];
+      const x0 = layout.marginX + (inst.base + inst.span.min - 0.5) * layout.fretGap;
+      const x1 = layout.marginX + (inst.base + inst.span.max + 0.5) * layout.fretGap;
+      parts.push(`<rect x="${x0}" y="${top}" width="${x1 - x0}" height="${bottom - top}" fill="${color}" opacity="0.16" stroke="${color}" stroke-width="2"/>`);
+      parts.push(`<text x="${(x0 + x1) / 2}" y="${top - 6}" font-size="14" font-weight="700" text-anchor="middle" fill="${color}">${inst.shape}</text>`);
+    });
+  }
+
+  if (highlightFret != null) {
+    const x0 = layout.marginX + (highlightFret - 0.5) * layout.fretGap;
+    const x1 = layout.marginX + (highlightFret + 0.5) * layout.fretGap;
+    parts.push(`<rect x="${x0}" y="${top}" width="${x1 - x0}" height="${bottom - top}" fill="#4fb3ff" opacity="0.35"/>`);
+    parts.push(`<text x="${(x0 + x1) / 2}" y="${top - 6}" font-size="16" font-weight="700" text-anchor="middle" fill="#4fb3ff">?</text>`);
+  }
+
+  svgEl.setAttribute("viewBox", `0 0 ${layout.width} ${layout.height + topPad + 18}`);
+  svgEl.innerHTML = parts.join("\n");
+}
+
 // ---------- 文字列エスケープ（プリセット名表示用） ----------
 
 function escapeHtml(s) {
@@ -364,5 +491,7 @@ if (typeof module !== "undefined" && module.exports) {
     freqAtPosition,
     pickRandomPosition, pickRandomDegree,
     FRET_COUNT, FRET_MARKERS, fretboardLayout, fretboardPointFor, nearestFretboardPosition, renderFretboard,
+    CAGED_SHAPES, CAGED_SHAPE_ORDER, CAGED_SHAPE_COLOR,
+    cagedShapeSpan, cagedShapeBaseFret, cagedShapeDiagramData, cagedMapInstances, cagedShapeCenterFret, renderCagedMap,
   };
 }

@@ -27,6 +27,13 @@ const {
   fretboardLayout,
   fretboardPointFor,
   nearestFretboardPosition,
+  CAGED_SHAPES,
+  CAGED_SHAPE_ORDER,
+  cagedShapeSpan,
+  cagedShapeBaseFret,
+  cagedShapeDiagramData,
+  cagedMapInstances,
+  cagedShapeCenterFret,
 } = require("../logic.js");
 
 describe("bareDegree", () => {
@@ -330,5 +337,66 @@ describe("fretboardLayout / fretboardPointFor / nearestFretboardPosition", () =>
         assert.deepEqual(nearestFretboardPosition(x, y, layout, FRET_COUNT), { stringIndex, fret });
       }
     }
+  });
+});
+
+describe("cagedShapeSpan", () => {
+  it("5形それぞれのオフセット範囲を返す", () => {
+    assert.deepEqual(cagedShapeSpan("E"), { min: 0, max: 2 });
+    assert.deepEqual(cagedShapeSpan("A"), { min: 0, max: 2 });
+    assert.deepEqual(cagedShapeSpan("G"), { min: 0, max: 3 });
+    assert.deepEqual(cagedShapeSpan("D"), { min: 0, max: 3 });
+    assert.deepEqual(cagedShapeSpan("C"), { min: 0, max: 3 });
+  });
+});
+
+describe("cagedShapeBaseFret", () => {
+  it("ルートCのとき、CAGEDの名前どおりC→A→G→E→Dの順で基準フレットが並ぶ", () => {
+    assert.equal(cagedShapeBaseFret("C", 0), 0);
+    assert.equal(cagedShapeBaseFret("A", 0), 3);
+    assert.equal(cagedShapeBaseFret("G", 0), 5);
+    assert.equal(cagedShapeBaseFret("E", 0), 8);
+    assert.equal(cagedShapeBaseFret("D", 0), 10);
+  });
+  it("基準フレットは常に0〜11の範囲に収まる", () => {
+    for (const shapeKey of CAGED_SHAPE_ORDER) {
+      for (let pc = 0; pc < 12; pc++) {
+        const base = cagedShapeBaseFret(shapeKey, pc);
+        assert.ok(base >= 0 && base <= 11);
+      }
+    }
+  });
+});
+
+describe("cagedShapeDiagramData", () => {
+  it("ルートCのC形は開放Cコード(x32010)と一致する", () => {
+    const { anchorFret, voicing } = cagedShapeDiagramData("C", 0);
+    assert.equal(anchorFret, 0);
+    assert.deepEqual(voicing.map((v) => v.fret), [null, 3, 2, 0, 1, 0]);
+    assert.deepEqual(voicing.map((v) => v.label), [null, "R", "3", "5", "R", "3"]);
+  });
+  it("cycleを1つ進めると基準フレットが12上がる", () => {
+    const base0 = cagedShapeDiagramData("A", 0, 0);
+    const base1 = cagedShapeDiagramData("A", 0, 1);
+    assert.equal(base1.base, base0.base + 12);
+  });
+});
+
+describe("cagedMapInstances", () => {
+  it("フレット15以内で、5形がCAGEDの名前どおりの順に並ぶ", () => {
+    const instances = cagedMapInstances(0, 15);
+    assert.deepEqual(instances.slice(0, 5).map((i) => i.shape), ["C", "A", "G", "E", "D"]);
+  });
+  it("基準フレットは出現順に単調増加する", () => {
+    const instances = cagedMapInstances(5, 15);
+    for (let i = 1; i < instances.length; i++) {
+      assert.ok(instances[i].base > instances[i - 1].base);
+    }
+  });
+});
+
+describe("cagedShapeCenterFret", () => {
+  it("範囲の中央のフレットを返す", () => {
+    assert.equal(cagedShapeCenterFret({ base: 5, span: { min: 0, max: 3 } }), 7);
   });
 });

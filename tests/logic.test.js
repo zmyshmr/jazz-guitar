@@ -35,6 +35,7 @@ const {
   cagedMapInstances,
   cagedShapeCenterFret,
   cagedShapeScaleTones,
+  cagedNearestInstance,
 } = require("../logic.js");
 
 describe("bareDegree", () => {
@@ -438,5 +439,29 @@ describe("cagedShapeScaleTones", () => {
     const d1 = cagedShapeScaleTones("G", 2, 1);
     assert.equal(d1.base, d0.base + 12);
     assert.deepEqual(d1.perString.map((t) => t.map((x) => x.label)), d0.perString.map((t) => t.map((x) => x.label)));
+  });
+});
+
+describe("cagedNearestInstance", () => {
+  it("基準フレット0に一番近いのは、ルートCで基準フレットが最も低いC形", () => {
+    const inst = cagedNearestInstance(0, 0);
+    assert.equal(inst.shape, "C");
+    assert.equal(inst.base, 0);
+  });
+  it("基準フレット12にちょうど重なるD形（中心フレット12）が選ばれる", () => {
+    const inst = cagedNearestInstance(0, 12);
+    assert.equal(inst.shape, "D");
+    assert.equal(inst.base, 10);
+    assert.equal(cagedShapeCenterFret(inst), 12);
+  });
+  it("どのルート・基準フレットでも、選ばれた形の中心フレットが探索範囲内で最も近い", () => {
+    for (const rootPc of [0, 5, 9]) {
+      for (const referenceFret of [0, 7, 15, 22]) {
+        const inst = cagedNearestInstance(rootPc, referenceFret);
+        const allInstances = cagedMapInstances(rootPc, 30);
+        const bestDist = Math.min(...allInstances.map((i) => Math.abs(cagedShapeCenterFret(i) - referenceFret)));
+        assert.equal(Math.abs(cagedShapeCenterFret(inst) - referenceFret), bestDist);
+      }
+    }
   });
 });

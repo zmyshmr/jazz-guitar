@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CAGED進行追従ドリル - Jazz Guitar</title>
+<link rel="icon" type="image/png" sizes="512x512" href="caged-drill-icon-512.png">
+<link rel="icon" type="image/png" sizes="32x32" href="caged-drill-favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="caged-drill-favicon-16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="caged-drill-apple-touch-icon.png">
+<style>
+  :root{
+    --bg:#15181c; --panel:#1f2328; --panel2:#262b31; --border:#333a42;
+    --text:#e8eaed; --muted:#9aa4af; --accent:#4fb3ff;
+    --ok:#22c55e; --ng:#ef4444;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; font-family:-apple-system,"Hiragino Sans",sans-serif;
+    background:var(--bg); color:var(--text); padding:24px 16px 60px;
+  }
+  h1{font-size:18px; font-weight:600; margin:0 0 4px;}
+  .sub{color:var(--muted); font-size:13px; margin:0 0 20px;}
+  .sub a{color:var(--accent);}
+  .wrap{max-width:720px; margin:0 auto;}
+  .panel{
+    background:var(--panel); border:1px solid var(--border); border-radius:12px;
+    padding:18px; margin-bottom:16px;
+  }
+  .row{display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end;}
+  .field{display:flex; flex-direction:column; gap:4px;}
+  .field label{font-size:12px; color:var(--muted);}
+  .field input{
+    background:var(--panel2); border:1px solid var(--border); border-radius:6px;
+    color:var(--text); padding:8px 10px; font-size:14px;
+  }
+  #progressionInput{width:100%;}
+  .field.wide{flex:1 1 280px;}
+  .buttons{display:flex; gap:10px; margin-top:14px; flex-wrap:wrap;}
+  button{
+    border:none; border-radius:8px; padding:10px 20px; font-size:14px; font-weight:600;
+    cursor:pointer; transition:opacity .15s;
+  }
+  button:disabled{opacity:.4; cursor:default;}
+  #startBtn{background:var(--accent); color:#0b1520;}
+  #stopBtn{background:#3a3f45; color:var(--text);}
+  .btnSecondary{background:var(--panel2); color:var(--text); border:1px solid var(--border);}
+  .help{font-size:12px; color:var(--muted); margin-top:10px; line-height:1.6;}
+  .chipRow{display:flex; gap:6px; flex-wrap:wrap;}
+  .chip{
+    border:1px solid var(--border); background:var(--panel2); color:var(--text);
+    border-radius:6px; padding:7px 10px; font-size:13px; font-weight:600;
+    cursor:pointer; transition:opacity .15s;
+  }
+  .shapeBtn{min-width:44px; text-align:center;}
+  .stage{display:flex; flex-direction:column; align-items:center; gap:14px; padding:22px 18px;}
+  #chordInfo{font-size:13px; color:var(--muted); text-align:center;}
+  #chordName{font-size:28px; font-weight:700; min-height:36px; text-align:center;}
+  #question{font-size:16px; font-weight:600; min-height:24px; text-align:center;}
+  svg#progressionDiagram{background:#fff; border-radius:10px;}
+  .feedback{min-height:20px; font-size:14px; text-align:center;}
+  .feedback.ok{color:var(--ok);}
+  .feedback.ng{color:var(--ng);}
+  .scoreRow{display:flex; gap:20px; font-size:13px; color:var(--muted);}
+  .statsTable{width:100%; border-collapse:collapse; font-size:13px;}
+  .statsTable th, .statsTable td{text-align:left; padding:4px 8px; border-bottom:1px solid var(--border);}
+  .statsTable th{color:var(--muted); font-weight:500;}
+  .placeholder{color:var(--muted); font-size:13px; text-align:center; padding:20px 0;}
+  .hidden{display:none;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>CAGED進行追従ドリル</h1>
+  <p class="sub">
+    コード進行に合わせて、今いる位置から一番近いCAGED形へつなげていく練習です（フェーズ3・テンポなし版）。<br>
+    <a href="index.html">コードトーン練習ツールへ</a> ／ <a href="degree-drill.html">度数当てドリルへ</a> ／ <a href="caged-drill.html">CAGEDドリルへ</a>
+  </p>
+
+  <div class="panel">
+    <div class="row">
+      <div class="field wide">
+        <label for="progressionInput">コード進行（| で区切る。例: Dm7 | G7 | Cmaj7 | Cmaj7）</label>
+        <input id="progressionInput" type="text" value="Dm7 | G7 | Cmaj7 | Cmaj7 | Fmaj7 | Bm7b5 | E7 | Am7">
+      </div>
+    </div>
+    <div class="buttons">
+      <button id="startBtn" type="button">スタート</button>
+      <button id="stopBtn" type="button" disabled>ストップ</button>
+      <button id="resetScoreBtn" type="button" class="btnSecondary">成績をリセット</button>
+    </div>
+    <p class="help" id="parseWarning"></p>
+    <p class="help">
+      コードの品質（m7/7th等）は無視し、ルート音だけを使います（CAGEDは今のところメジャートライアドのみ対応のため）。<br>
+      「次のコード」を押すと次のコード名が先に表示されるので、今の位置から一番近いCAGED形をC/A/G/E/Dで答えます。回答後は正しい形が表示され、そこが新しい現在地になります。
+    </p>
+  </div>
+
+  <div class="panel stage" id="stage">
+    <div class="placeholder" id="placeholder">コード進行を入力して「スタート」を押してください。</div>
+    <div id="runningArea" class="hidden" style="display:flex; flex-direction:column; align-items:center; gap:14px;">
+      <div id="chordInfo"></div>
+      <div id="chordName"></div>
+      <svg id="progressionDiagram" viewBox="0 0 220 260"></svg>
+      <div id="question"></div>
+      <div class="chipRow" id="shapeAnswers"></div>
+      <div id="feedback" class="feedback"></div>
+      <div class="buttons">
+        <button id="nextChordBtn" type="button">次のコード</button>
+      </div>
+      <div class="scoreRow">
+        <span>正解: <b id="scoreCorrect">0</b> / <span id="scoreTotal">0</span></span>
+        <span>連続正解: <b id="scoreStreak">0</b></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="sub" style="margin-bottom:8px;">形ごとの正答率（進行追従ドリル）</div>
+    <table class="statsTable" id="statsTable"></table>
+  </div>
+</div>
+
+<script src="logic.js?v=7"></script>
+<script src="caged-progression-drill.js?v=1"></script>
+</body>
+</html>

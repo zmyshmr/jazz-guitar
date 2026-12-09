@@ -474,6 +474,71 @@ function renderCagedMap(svgEl, { numFrets = 15, instances, highlightFret } = {})
   svgEl.innerHTML = parts.join("\n");
 }
 
+// 指定したCAGED形・ルートの範囲内にある全メジャースケール構成音を弦ごとに返す
+// （既存のdegreeAtPositionで範囲内を走査し、臨時記号なしの度数だけを残すだけでよい＝新しい生データは不要）
+function cagedShapeScaleTones(shapeKey, rootPc, cycle = 0) {
+  const def = CAGED_SHAPES[shapeKey];
+  const span = cagedShapeSpan(shapeKey);
+  const base = cagedShapeBaseFret(shapeKey, rootPc) + cycle * 12;
+  const perString = STRINGS.map((str, i) => {
+    const tones = [];
+    for (let offset = span.min; offset <= span.max; offset++) {
+      const label = degreeAtPosition(rootPc, i, base + offset);
+      if (label.includes("♭") || label.includes("♯")) continue; // メジャースケール外の音は除外
+      tones.push({ fret: base + offset, offset, label, isChordTone: !!(def[i] && def[i].offset === offset) });
+    }
+    return tones;
+  });
+  return { base, span, perString };
+}
+
+// スケール重ね合わせ図の描画。reveal=falseの間はhighlightの1音だけを「？」で表示し、
+// reveal=trueで範囲内の全スケール音を表示する（コードトーンは大きく強調）
+function renderCagedScale(svgEl, { base, span, perString, shapeKey, highlight, reveal = true } = {}) {
+  const svgW = 220, svgH = 260;
+  const marginX = 42, marginY = 36;
+  const windowSize = span.max - span.min + 1;
+  const stringGap = (svgW - marginX * 2 - 10) / (STRINGS.length - 1);
+  const fretGap = (svgH - marginY * 2 - 20) / windowSize;
+  const anchorFret = base + span.min;
+
+  let parts = [];
+  if (anchorFret > 0) {
+    parts.push(`<text x="8" y="${marginY + fretGap * 0.6}" font-size="12" fill="#555">${anchorFret}fr</text>`);
+  }
+  for (let i = 0; i < STRINGS.length; i++) {
+    const x = marginX + i * stringGap;
+    parts.push(`<line x1="${x}" y1="${marginY}" x2="${x}" y2="${marginY + fretGap * windowSize}" stroke="#222" stroke-width="1.5"/>`);
+  }
+  for (let j = 0; j <= windowSize; j++) {
+    const y = marginY + j * fretGap;
+    const isNut = anchorFret === 0 && j === 0;
+    parts.push(`<line x1="${marginX}" y1="${y}" x2="${svgW - marginX}" y2="${y}" stroke="#222" stroke-width="${isNut ? 4 : 1}"/>`);
+  }
+
+  perString.forEach((tones, i) => {
+    const x = marginX + i * stringGap;
+    tones.forEach((t) => {
+      const isHighlight = !!(highlight && highlight.stringIndex === i && highlight.fret === t.fret);
+      if (!reveal && !isHighlight) return;
+      const y = marginY + (t.offset - span.min + 0.5) * fretGap;
+      if (isHighlight && !reveal) {
+        parts.push(`<circle cx="${x}" cy="${y}" r="13" fill="#4fb3ff"/>`);
+        parts.push(`<text x="${x}" y="${y + 4}" font-size="13" text-anchor="middle" fill="#fff" font-weight="700">?</text>`);
+        return;
+      }
+      const color = t.isChordTone ? CAGED_SHAPE_COLOR[shapeKey] : "#9aa4af";
+      const r = t.isChordTone ? 12 : 9;
+      const ring = isHighlight ? ` stroke="#fff" stroke-width="2"` : "";
+      parts.push(`<circle cx="${x}" cy="${y}" r="${r}" fill="${color}"${ring}/>`);
+      parts.push(`<text x="${x}" y="${y + 4}" font-size="${t.isChordTone ? 10 : 9}" text-anchor="middle" fill="#fff" font-weight="700">${t.label}</text>`);
+    });
+  });
+
+  svgEl.setAttribute("viewBox", `0 0 ${svgW} ${svgH}`);
+  svgEl.innerHTML = parts.join("\n");
+}
+
 // ---------- 文字列エスケープ（プリセット名表示用） ----------
 
 function escapeHtml(s) {
@@ -493,5 +558,6 @@ if (typeof module !== "undefined" && module.exports) {
     FRET_COUNT, FRET_MARKERS, fretboardLayout, fretboardPointFor, nearestFretboardPosition, renderFretboard,
     CAGED_SHAPES, CAGED_SHAPE_ORDER, CAGED_SHAPE_COLOR,
     cagedShapeSpan, cagedShapeBaseFret, cagedShapeDiagramData, cagedMapInstances, cagedShapeCenterFret, renderCagedMap,
+    cagedShapeScaleTones, renderCagedScale,
   };
 }

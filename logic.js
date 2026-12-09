@@ -539,6 +539,18 @@ function renderCagedScale(svgEl, { base, span, perString, shapeKey, highlight, r
   svgEl.innerHTML = parts.join("\n");
 }
 
+// 指定した基準フレット（今いる位置の中心）に一番近いCAGED形の出現位置を返す
+// （進行追従ドリル用：コードが変わるごとに、直前の位置から一番近い形を選ぶために使う）
+function cagedNearestInstance(rootPc, referenceFret, numFrets = 30) {
+  const instances = cagedMapInstances(rootPc, numFrets);
+  let best = null, bestDist = Infinity;
+  for (const inst of instances) {
+    const dist = Math.abs(cagedShapeCenterFret(inst) - referenceFret);
+    if (dist < bestDist) { bestDist = dist; best = inst; }
+  }
+  return best;
+}
+
 // ---------- 文字列エスケープ（プリセット名表示用） ----------
 
 function escapeHtml(s) {
@@ -559,5 +571,6 @@ if (typeof module !== "undefined" && module.exports) {
     CAGED_SHAPES, CAGED_SHAPE_ORDER, CAGED_SHAPE_COLOR,
     cagedShapeSpan, cagedShapeBaseFret, cagedShapeDiagramData, cagedMapInstances, cagedShapeCenterFret, renderCagedMap,
     cagedShapeScaleTones, renderCagedScale,
+    cagedNearestInstance,
   };
 }

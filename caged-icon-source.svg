@@ -1,0 +1,40 @@
+<svg width="512" height="512" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#20252b"/>
+      <stop offset="100%" stop-color="#121519"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="512" height="512" fill="url(#bg)"/>
+
+  <!-- フレットボード（斜めパース）。<line>要素のstrokeはImageMagick内蔵SVGレンダラーで描画されないため、
+       帯(rect)で表現する -->
+  <g transform="translate(256,266) rotate(-18)">
+    <!-- フレット（横帯） -->
+    <g fill="#454c54">
+      <rect x="-170" y="-122.5" width="340" height="5"/>
+      <rect x="-170" y="-62.5"  width="340" height="5"/>
+      <rect x="-170" y="-2.5"   width="340" height="5"/>
+      <rect x="-170" y="57.5"   width="340" height="5"/>
+      <rect x="-170" y="117.5"  width="340" height="5"/>
+    </g>
+    <!-- 弦（縦帯） -->
+    <g fill="#5b6470">
+      <rect x="-172" y="-120" width="4" height="240"/>
+      <rect x="-87"  y="-120" width="4" height="240"/>
+      <rect x="-2"   y="-120" width="4" height="240"/>
+      <rect x="83"   y="-120" width="4" height="240"/>
+      <rect x="168"  y="-120" width="4" height="240"/>
+    </g>
+    <!-- ナット -->
+    <rect x="-170" y="-124.5" width="340" height="9" fill="#e8eaed"/>
+
+    <!-- CAGEDの5形が指板を覆う帯（色分け。アプリの「位置当てクイズ」の帯表示と同じ配色） -->
+    <rect x="-205" y="-155" width="410" height="68" rx="16" fill="#ff5a5f" opacity="0.5"/>
+    <rect x="-205" y="-95"  width="410" height="68" rx="16" fill="#4fb3ff" opacity="0.5"/>
+    <rect x="-205" y="-35"  width="410" height="68" rx="16" fill="#22c55e" opacity="0.5"/>
+    <rect x="-205" y="25"   width="410" height="68" rx="16" fill="#a855f7" opacity="0.5"/>
+    <rect x="-205" y="85"   width="410" height="68" rx="16" fill="#f59e0b" opacity="0.5"/>
+  </g>
+</svg>

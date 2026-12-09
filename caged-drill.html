@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CAGEDドリル - Jazz Guitar</title>
+<link rel="icon" type="image/png" sizes="512x512" href="caged-drill-icon-512.png">
+<link rel="icon" type="image/png" sizes="32x32" href="caged-drill-favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="caged-drill-favicon-16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="caged-drill-apple-touch-icon.png">
+<style>
+  :root{
+    --bg:#15181c; --panel:#1f2328; --panel2:#262b31; --border:#333a42;
+    --text:#e8eaed; --muted:#9aa4af; --accent:#4fb3ff;
+    --ok:#22c55e; --ng:#ef4444;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; font-family:-apple-system,"Hiragino Sans",sans-serif;
+    background:var(--bg); color:var(--text); padding:24px 16px 60px;
+  }
+  h1{font-size:18px; font-weight:600; margin:0 0 4px;}
+  .sub{color:var(--muted); font-size:13px; margin:0 0 20px;}
+  .sub a{color:var(--accent);}
+  .wrap{max-width:720px; margin:0 auto;}
+  .panel{
+    background:var(--panel); border:1px solid var(--border); border-radius:12px;
+    padding:18px; margin-bottom:16px;
+  }
+  .row{display:flex; gap:12px; flex-wrap:wrap; align-items:flex-start;}
+  .field{display:flex; flex-direction:column; gap:6px;}
+  .field label{font-size:12px; color:var(--muted);}
+  .field.wide{flex:1 1 280px;}
+  .chipRow{display:flex; gap:6px; flex-wrap:wrap;}
+  .chip{
+    border:1px solid var(--border); background:var(--panel2); color:var(--text);
+    border-radius:6px; padding:7px 10px; font-size:13px; font-weight:600;
+    cursor:pointer; transition:opacity .15s;
+  }
+  .chip.active{background:var(--accent); color:#0b1520; border-color:var(--accent);}
+  .shapeBtn{min-width:44px; text-align:center;}
+  .buttons{display:flex; gap:10px; margin-top:14px; flex-wrap:wrap;}
+  button{
+    border:none; border-radius:8px; padding:10px 20px; font-size:14px; font-weight:600;
+    cursor:pointer; transition:opacity .15s;
+  }
+  #nextBtn{background:var(--accent); color:#0b1520;}
+  .btnSecondary{background:var(--panel2); color:var(--text); border:1px solid var(--border);}
+  .help{font-size:12px; color:var(--muted); margin-top:10px; line-height:1.6;}
+  .stage{display:flex; flex-direction:column; align-items:center; gap:14px; padding:22px 18px;}
+  #diagramQuestion, #mapQuestion{font-size:20px; font-weight:700; min-height:28px; text-align:center;}
+  .rootInfo{font-size:13px; color:var(--muted);}
+  svg#shapeDiagram{background:#fff; border-radius:10px;}
+  svg#cagedMap{width:100%; max-width:640px; height:auto; background:#fff; border-radius:10px;}
+  .feedback{min-height:20px; font-size:14px; text-align:center;}
+  .feedback.ok{color:var(--ok);}
+  .feedback.ng{color:var(--ng);}
+  .scoreRow{display:flex; gap:20px; font-size:13px; color:var(--muted);}
+  .statsTable{width:100%; border-collapse:collapse; font-size:13px;}
+  .statsTable th, .statsTable td{text-align:left; padding:4px 8px; border-bottom:1px solid var(--border);}
+  .statsTable th{color:var(--muted); font-weight:500;}
+  .legend{display:flex; gap:14px; flex-wrap:wrap; justify-content:center; font-size:12px; color:var(--muted);}
+  .legend span{display:inline-flex; align-items:center; gap:5px;}
+  .dot{width:10px; height:10px; border-radius:50%; display:inline-block;}
+  .hidden{display:none;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>CAGEDドリル</h1>
+  <p class="sub">
+    5つのコード形（C/A/G/E/D）を指板全体でつなげて把握する練習です。<br>
+    <a href="index.html">コードトーン練習ツールへ</a> ／ <a href="degree-drill.html">度数当てドリルへ</a>
+  </p>
+
+  <div class="panel">
+    <div class="row">
+      <div class="field wide">
+        <label>ルート音</label>
+        <div class="chipRow" id="rootPicker"></div>
+      </div>
+    </div>
+    <div class="row" style="margin-top:14px;">
+      <div class="field">
+        <label>モード</label>
+        <div class="chipRow" id="modePicker">
+          <button type="button" class="chip" data-mode="diagram">形当てクイズ</button>
+          <button type="button" class="chip" data-mode="map">位置当てクイズ</button>
+        </div>
+      </div>
+    </div>
+    <div class="buttons">
+      <button id="nextBtn" type="button">次の問題</button>
+      <button id="resetScoreBtn" type="button" class="btnSecondary">成績をリセット</button>
+    </div>
+    <p class="help">
+      「形当てクイズ」：表示されたコードダイアグラムが、CAGEDのC/A/G/E/Dどの形かを当てます（色はR=赤・3=青・5=緑）。<br>
+      「位置当てクイズ」：指板上に光っている位置が、選んだルートのCAGEDのどの形の範囲に入るかを当てます。回答後は5つの形の範囲がすべて表示されるので、指板全体の地図として確認できます。
+    </p>
+  </div>
+
+  <div class="panel stage" id="diagramStage">
+    <div id="diagramInfo" class="rootInfo"></div>
+    <div id="diagramQuestion"></div>
+    <svg id="shapeDiagram" viewBox="0 0 220 260"></svg>
+    <div class="chipRow" id="shapeAnswersDiagram"></div>
+    <div id="diagramFeedback" class="feedback"></div>
+    <div class="scoreRow">
+      <span>正解: <b id="diagramScoreCorrect">0</b> / <span id="diagramScoreTotal">0</span></span>
+      <span>連続正解: <b id="diagramScoreStreak">0</b></span>
+    </div>
+  </div>
+
+  <div class="panel stage hidden" id="mapStage">
+    <div id="mapInfo" class="rootInfo"></div>
+    <div id="mapQuestion"></div>
+    <svg id="cagedMap" viewBox="0 0 572 190"></svg>
+    <div class="chipRow" id="shapeAnswersMap"></div>
+    <div id="mapFeedback" class="feedback"></div>
+    <div class="scoreRow">
+      <span>正解: <b id="mapScoreCorrect">0</b> / <span id="mapScoreTotal">0</span></span>
+      <span>連続正解: <b id="mapScoreStreak">0</b></span>
+    </div>
+    <div class="legend" id="mapLegend"></div>
+  </div>
+
+  <div class="panel" id="diagramStatsPanel">
+    <div class="sub" style="margin-bottom:8px;">形ごとの正答率（形当てクイズ）</div>
+    <table class="statsTable" id="diagramStatsTable"></table>
+  </div>
+  <div class="panel hidden" id="mapStatsPanel">
+    <div class="sub" style="margin-bottom:8px;">形ごとの正答率（位置当てクイズ）</div>
+    <table class="statsTable" id="mapStatsTable"></table>
+  </div>
+</div>
+
+<script src="logic.js?v=5"></script>
+<script src="caged-drill.js?v=1"></script>
+</body>
+</html>

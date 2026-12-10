@@ -314,6 +314,13 @@ describe("pickRandomPosition", () => {
       assert.ok(fret >= 0 && fret <= 12);
     }
   });
+
+  it("fretMinを指定すると、その下限〜numFretsの範囲から選ばれる（初心者モードのフレット範囲制限用）", () => {
+    for (let i = 0; i < 50; i++) {
+      const { fret } = pickRandomPosition([0], 12, 6);
+      assert.ok(fret >= 6 && fret <= 12);
+    }
+  });
 });
 
 describe("pickRandomDegree", () => {

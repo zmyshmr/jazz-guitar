@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>初心者モード - Jazz Guitar</title>
+<link rel="icon" type="image/png" sizes="512x512" href="degree-drill-icon-512.png">
+<link rel="icon" type="image/png" sizes="32x32" href="degree-drill-favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="degree-drill-favicon-16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="degree-drill-apple-touch-icon.png">
+<style>
+  :root{
+    --bg:#15181c; --panel:#1f2328; --panel2:#262b31; --border:#333a42;
+    --text:#e8eaed; --muted:#9aa4af; --accent:#4fb3ff;
+    --ok:#22c55e; --ng:#ef4444;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; font-family:-apple-system,"Hiragino Sans",sans-serif;
+    background:var(--bg); color:var(--text); padding:24px 16px 60px;
+  }
+  h1{font-size:18px; font-weight:600; margin:0 0 4px;}
+  .sub{color:var(--muted); font-size:13px; margin:0 0 20px;}
+  .sub a{color:var(--accent);}
+  .wrap{max-width:720px; margin:0 auto;}
+  .panel{
+    background:var(--panel); border:1px solid var(--border); border-radius:12px;
+    padding:18px; margin-bottom:16px;
+  }
+  .row{display:flex; gap:12px; flex-wrap:wrap; align-items:flex-start;}
+  .field{display:flex; flex-direction:column; gap:6px;}
+  .field label{font-size:12px; color:var(--muted);}
+  .field.wide{flex:1 1 280px;}
+  .chipRow{display:flex; gap:6px; flex-wrap:wrap;}
+  .chip{
+    border:1px solid var(--border); background:var(--panel2); color:var(--text);
+    border-radius:6px; padding:7px 10px; font-size:13px; font-weight:600;
+    cursor:pointer; transition:opacity .15s;
+  }
+  .chip.active{background:var(--accent); color:#0b1520; border-color:var(--accent);}
+  .buttons{display:flex; gap:10px; margin-top:14px; flex-wrap:wrap;}
+  button{
+    border:none; border-radius:8px; padding:10px 20px; font-size:14px; font-weight:600;
+    cursor:pointer; transition:opacity .15s;
+  }
+  #nextBtn{background:var(--accent); color:#0b1520;}
+  .btnSecondary{background:var(--panel2); color:var(--text); border:1px solid var(--border);}
+  .help{font-size:12px; color:var(--muted); margin-top:10px; line-height:1.6;}
+  .stage{display:flex; flex-direction:column; align-items:center; gap:14px; padding:22px 18px;}
+  #levelTitle{font-size:15px; font-weight:700; text-align:center;}
+  #levelDesc{font-size:13px; color:var(--muted); text-align:center; max-width:520px;}
+  #questionInfo{font-size:22px; font-weight:700; min-height:32px; text-align:center;}
+  svg#fretboard{width:100%; max-width:600px; height:auto; background:#fff; border-radius:10px; touch-action:manipulation;}
+  .noteGrid{display:flex; gap:8px; flex-wrap:wrap; justify-content:center;}
+  .noteBtn{background:var(--panel2); color:var(--text); border:1px solid var(--border); min-width:48px;}
+  #feedback{min-height:20px; font-size:14px; text-align:center;}
+  #feedback.ok{color:var(--ok);}
+  #feedback.ng{color:var(--ng);}
+  .scoreRow{display:flex; gap:20px; font-size:13px; color:var(--muted);}
+  .statsTable{width:100%; border-collapse:collapse; font-size:13px;}
+  .statsTable th, .statsTable td{text-align:left; padding:4px 8px; border-bottom:1px solid var(--border);}
+  .statsTable th{color:var(--muted); font-weight:500;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>初心者モード</h1>
+  <p class="sub">指板の音を覚えるための一番最初のステップ。「度数」ではなく、音そのものの名前（C・D・E...）を答える練習です。<br><a href="index.html">コードトーン練習ツールへ戻る</a> ／ <a href="degree-drill.html">度数当てドリルへ</a> ／ <a href="caged-drill.html">CAGEDドリルへ</a> ／ <a href="caged-progression-drill.html">CAGED進行追従ドリルへ</a></p>
+
+  <div class="panel">
+    <div class="row">
+      <div class="field wide">
+        <label>レベル</label>
+        <div class="chipRow" id="levelPicker">
+          <button type="button" class="chip" data-level="0">レベル1</button>
+          <button type="button" class="chip" data-level="1">レベル2</button>
+          <button type="button" class="chip" data-level="2">レベル3</button>
+          <button type="button" class="chip" data-level="3">レベル4</button>
+        </div>
+      </div>
+    </div>
+    <div class="buttons">
+      <button id="nextBtn" type="button">次の問題</button>
+      <button id="resetScoreBtn" type="button" class="btnSecondary">成績をリセット</button>
+    </div>
+    <p class="help">
+      光っている音の名前を、下のボタンから選びます。わからなければ適当に押して正解を確認して覚えていけばOKです。<br>
+      レベル1→2→3→4の順に進むのがおすすめ。レベル4まで一通りできたら、<a href="degree-drill.html">度数当てドリル</a>に挑戦してみましょう。
+    </p>
+  </div>
+
+  <div class="panel stage">
+    <div id="levelTitle"></div>
+    <div id="levelDesc"></div>
+    <div id="questionInfo"></div>
+    <svg id="fretboard" viewBox="0 0 572 190"></svg>
+    <div class="noteGrid" id="noteAnswers"></div>
+    <div id="feedback"></div>
+    <div class="scoreRow">
+      <span>正解: <b id="scoreCorrect">0</b> / <span id="scoreTotal">0</span></span>
+      <span>連続正解: <b id="scoreStreak">0</b></span>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="sub" style="margin-bottom:8px;">レベルごとの正答率</div>
+    <table class="statsTable" id="levelStatsTable"></table>
+  </div>
+</div>
+
+<script src="logic.js?v=8"></script>
+<script src="beginner-drill.js?v=1"></script>
+</body>
+</html>

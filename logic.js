@@ -272,10 +272,10 @@ function freqAtPosition(stringIndex, fret) {
   return STRINGS[stringIndex].openFreq * Math.pow(2, fret / 12);
 }
 
-// 出題対象の弦の中からランダムに1箇所を選ぶ（stringIndices: 出題対象の弦番号の配列）
-function pickRandomPosition(stringIndices, numFrets) {
+// 出題対象の弦の中からランダムに1箇所を選ぶ（stringIndices: 出題対象の弦番号の配列、fretMinを省略すると0〜numFretsの範囲）
+function pickRandomPosition(stringIndices, numFrets, fretMin = 0) {
   const stringIndex = stringIndices[Math.floor(Math.random() * stringIndices.length)];
-  const fret = Math.floor(Math.random() * (numFrets + 1));
+  const fret = fretMin + Math.floor(Math.random() * (numFrets - fretMin + 1));
   return { stringIndex, fret };
 }
 

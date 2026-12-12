@@ -551,6 +551,46 @@ function cagedNearestInstance(rootPc, referenceFret, numFrets = 30) {
   return best;
 }
 
+// ---------- リズムドリル（2-4フィール）用 ----------
+
+// 1バー内の拍インデックス（0始まり）が、4拍子における裏拍（2拍目・4拍目）かどうか
+function isBackbeat(beatIndexInBar, beatsPerBar = 4) {
+  return beatIndexInBar % 2 === 1 && beatIndexInBar < beatsPerBar;
+}
+
+// タップ時刻（秒）に最も近い拍時刻を beatTimes（秒の配列）から探し、
+// そのインデックスと差分（ms。タップが遅れていれば正、早ければ負）を返す
+function nearestBeatTime(tapTime, beatTimes) {
+  if (!beatTimes || !beatTimes.length) return null;
+  let bestIdx = 0, bestDist = Infinity;
+  for (let i = 0; i < beatTimes.length; i++) {
+    const dist = Math.abs(beatTimes[i] - tapTime);
+    if (dist < bestDist) { bestDist = dist; bestIdx = i; }
+  }
+  return { index: bestIdx, deltaMs: (tapTime - beatTimes[bestIdx]) * 1000 };
+}
+
+// ズレ（ms）からタイミング判定を返す。
+// |delta| <= toleranceMs: "perfect" / <= toleranceMs*3: 早ければ"early"・遅ければ"late" / それ以上: "miss"
+function judgeTapDelta(deltaMs, toleranceMs = 40) {
+  const abs = Math.abs(deltaMs);
+  if (abs <= toleranceMs) return "perfect";
+  if (abs <= toleranceMs * 3) return deltaMs < 0 ? "early" : "late";
+  return "miss";
+}
+
+// 判定結果の配列（{deltaMs, judge}）から、判定ごとの件数・平均ズレを集計する
+// （missは平均ズレの計算から除く：タイミングを外した=ズレの大小を測れていないため）
+function summarizeTapResults(results) {
+  const counts = { perfect: 0, early: 0, late: 0, miss: 0 };
+  let sum = 0, judged = 0;
+  for (const r of results) {
+    counts[r.judge] = (counts[r.judge] || 0) + 1;
+    if (r.judge !== "miss") { sum += r.deltaMs; judged++; }
+  }
+  return { counts, total: results.length, avgDeltaMs: judged ? sum / judged : null };
+}
+
 // ---------- 文字列エスケープ（プリセット名表示用） ----------
 
 function escapeHtml(s) {
@@ -572,5 +612,6 @@ if (typeof module !== "undefined" && module.exports) {
     cagedShapeSpan, cagedShapeBaseFret, cagedShapeDiagramData, cagedMapInstances, cagedShapeCenterFret, renderCagedMap,
     cagedShapeScaleTones, renderCagedScale,
     cagedNearestInstance,
+    isBackbeat, nearestBeatTime, judgeTapDelta, summarizeTapResults,
   };
 }

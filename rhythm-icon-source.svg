@@ -1,0 +1,17 @@
+<svg width="512" height="512" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#20252b"/>
+      <stop offset="100%" stop-color="#121519"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="512" height="512" fill="url(#bg)"/>
+
+  <!-- 4拍のドット。1・3拍目（表拍）は小さく暗く、2・4拍目（裏拍）は大きく明るいアクセント色
+       （2-4リズムドリルが鍛える「裏拍への重心」をそのままモチーフにしている） -->
+  <circle cx="64"  cy="256" r="36" fill="#454c54"/>
+  <circle cx="192" cy="256" r="62" fill="#4fb3ff"/>
+  <circle cx="320" cy="256" r="36" fill="#454c54"/>
+  <circle cx="448" cy="256" r="62" fill="#4fb3ff"/>
+</svg>

@@ -36,6 +36,10 @@ const {
   cagedShapeCenterFret,
   cagedShapeScaleTones,
   cagedNearestInstance,
+  isBackbeat,
+  nearestBeatTime,
+  judgeTapDelta,
+  summarizeTapResults,
 } = require("../logic.js");
 
 describe("bareDegree", () => {
@@ -470,5 +474,71 @@ describe("cagedNearestInstance", () => {
         assert.equal(Math.abs(cagedShapeCenterFret(inst) - referenceFret), bestDist);
       }
     }
+  });
+});
+
+describe("isBackbeat", () => {
+  it("4拍子では1拍目(0)・3拍目(2)がfalse、2拍目(1)・4拍目(3)がtrue", () => {
+    assert.equal(isBackbeat(0), false);
+    assert.equal(isBackbeat(1), true);
+    assert.equal(isBackbeat(2), false);
+    assert.equal(isBackbeat(3), true);
+  });
+  it("beatsPerBarを変えても奇数インデックスのみtrue", () => {
+    assert.equal(isBackbeat(5, 8), true);
+    assert.equal(isBackbeat(6, 8), false);
+  });
+});
+
+describe("nearestBeatTime", () => {
+  it("最も近い拍時刻のインデックスと差分(ms)を返す。タップが遅れていれば正の値", () => {
+    const beats = [0, 0.5, 1.0, 1.5];
+    const r = nearestBeatTime(0.52, beats);
+    assert.equal(r.index, 1);
+    assert.ok(Math.abs(r.deltaMs - 20) < 1e-6);
+  });
+  it("タップが早ければ負の値", () => {
+    const beats = [0, 0.5, 1.0, 1.5];
+    const r = nearestBeatTime(0.48, beats);
+    assert.equal(r.index, 1);
+    assert.ok(Math.abs(r.deltaMs - (-20)) < 1e-6);
+  });
+  it("空配列ならnull", () => {
+    assert.equal(nearestBeatTime(0.5, []), null);
+  });
+});
+
+describe("judgeTapDelta", () => {
+  it("許容範囲内はperfect", () => {
+    assert.equal(judgeTapDelta(10, 40), "perfect");
+    assert.equal(judgeTapDelta(-40, 40), "perfect");
+  });
+  it("許容範囲を超えるが3倍以内は早ければearly・遅ければlate", () => {
+    assert.equal(judgeTapDelta(-100, 40), "early");
+    assert.equal(judgeTapDelta(100, 40), "late");
+  });
+  it("許容範囲の3倍を超えるとmiss", () => {
+    assert.equal(judgeTapDelta(200, 40), "miss");
+    assert.equal(judgeTapDelta(-200, 40), "miss");
+  });
+});
+
+describe("summarizeTapResults", () => {
+  it("判定ごとの件数と、miss以外の平均ズレを返す", () => {
+    const results = [
+      { deltaMs: 10, judge: "perfect" },
+      { deltaMs: -20, judge: "perfect" },
+      { deltaMs: 90, judge: "late" },
+      { deltaMs: 300, judge: "miss" },
+    ];
+    const s = summarizeTapResults(results);
+    assert.deepEqual(s.counts, { perfect: 2, early: 0, late: 1, miss: 1 });
+    assert.equal(s.total, 4);
+    assert.ok(Math.abs(s.avgDeltaMs - (10 - 20 + 90) / 3) < 1e-9);
+  });
+  it("結果が空ならavgDeltaMsはnull", () => {
+    const s = summarizeTapResults([]);
+    assert.equal(s.avgDeltaMs, null);
+    assert.equal(s.total, 0);
   });
 });
